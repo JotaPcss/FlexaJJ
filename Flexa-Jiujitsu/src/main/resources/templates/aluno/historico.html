@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico - Flexa Jiu-Jitsu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- MENU INCORPORADO -->
+<nav class="navbar navbar-expand-lg navbar-light shadow-sm"
+     th:style="'background-color: ' + ${corFaixa}">
+    <div class="container">
+        <a class="navbar-brand" href="/aluno/turmas">Flexa Jiu-Jitsu</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAluno">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarAluno">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/turmas">Turmas</a>
+                </li>
+                <li class="nav-item">
+                	<a class="nav-link" href="/aluno/timer">Timer</a>
+				</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/perfil">Perfil</a>
+                </li>
+                 <li class="nav-item">
+   					<a class="nav-link" href="/docs/clube-vantagens.pdf" target="_blank">Clube de Vantagens</a>
+				</li>
+            </ul>
+            <div class="d-flex">
+                <span class="navbar-text me-3" th:text="${#authentication.name}"></span>
+                <a href="/login" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h3>Meus Check-ins</h3>
+    <div th:if="${#lists.isEmpty(checkins)}" class="text-center mt-5">Nenhum check-in realizado.</div>
+
+    <table class="table table-striped" th:if="${!#lists.isEmpty(checkins)}">
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Horário</th>
+                <th>Turma</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="ci : ${checkins}">
+                <td th:text="${ci.classSession.sessionDate}"></td>
+                <td th:text="${ci.classSession.startTime}"></td>
+                <td th:text="${ci.classSession.className}"></td>
+                <td>
+                    <span th:if="${ci.status.name() == 'CONFIRMED'}" class="badge bg-success">CONFIRMADO</span>
+                    <span th:if="${ci.status.name() == 'CANCELED'}" class="badge bg-danger">CANCELADO</span>
+                    <span th:if="${ci.status.name() == 'ATTENDED'}" class="badge bg-primary">COMPARECEU</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

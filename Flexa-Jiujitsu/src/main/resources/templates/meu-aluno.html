@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"></head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm" th:fragment="menu-aluno">
+    <div class="container">
+        <a class="navbar-brand" href="/aluno/turmas">Flexa Jiu-Jitsu</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAluno">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarAluno">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/turmas">Turmas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/check-ins">Histórico</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/perfil">Perfil</a>
+                </li>
+            </ul>
+            <div class="d-flex">
+                <span class="navbar-text me-3" th:text="${#authentication.name}"></span>
+                <a href="/logout" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

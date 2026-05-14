@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${nomeDia} + ' - Flexa Jiu-Jitsu'">Turmas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-light bg-white shadow-sm">
+    <div class="container">
+        <a href="/aluno/turmas" class="navbar-brand">← Voltar</a>
+        <span th:text="${nomeDia} + ' - ' + ${data}"></span>
+        <a href="/logout" class="btn btn-outline-danger btn-sm">Sair</a>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alert alert-danger" th:text="${erro}"></div>
+
+    <div th:if="${#lists.isEmpty(turmas)}" class="text-center mt-5">
+        <p>Nenhuma turma disponível para este dia.</p>
+    </div>
+
+    <div class="row">
+        <div th:each="turma : ${turmas}" class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="${turma.horario}"></h5>
+                    <p class="card-text fw-bold" th:text="${turma.nome}"></p>
+                    <p class="card-text">
+                        Vagas: <span th:text="${turma.vagasOcupadas} + '/' + ${turma.maxVagas}"></span>
+                    </p>
+
+                    <!-- Botão Fazer check-in -->
+                    <form th:if="${!turma.possuiCheckIn && !turma.lotado}"
+                          th:action="@{/aluno/check-in/{id}(id=${turma.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn-success w-100">Fazer Check-in</button>
+                    </form>
+
+                    <!-- Botão Lotado -->
+                    <button th:if="${turma.lotado && !turma.possuiCheckIn}"
+                            class="btn btn-secondary w-100" disabled>Lotado</button>
+
+                    <!-- Botão Cancelar -->
+                    <form th:if="${turma.possuiCheckIn}"
+                          th:action="@{/aluno/cancelar/{id}(id=${turma.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn-danger w-100">Cancelar Check-in</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<a href="/login" class="btn btn-outline-danger btn-sm">Sair</a>
+</body>
+</html>

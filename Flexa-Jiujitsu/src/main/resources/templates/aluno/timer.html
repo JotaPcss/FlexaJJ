@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timer de Treino - Flexa Jiu-Jitsu</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .timer-container { max-width: 450px; margin: 30px auto; text-align: center; }
+        .display { font-size: 5rem; font-weight: bold; margin: 10px 0; font-variant-numeric: tabular-nums; }
+        .status { font-size: 1.3rem; margin-bottom: 15px; color: #555; }
+        .input-group { margin-bottom: 15px; }
+        .btn-control { width: 70px; height: 70px; border-radius: 50%; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<!-- Menu do aluno -->
+<nav class="navbar navbar-expand-lg navbar-light shadow-sm"
+     th:style="'background-color: ' + ${corFaixa}">
+    <div class="container">
+        <a class="navbar-brand" href="/aluno/turmas">Flexa Jiu-Jitsu</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarTimer">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarTimer">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link" href="/aluno/turmas">Turmas</a></li>
+                <li class="nav-item"><a class="nav-link" href="/aluno/check-ins">Histórico</a></li>
+                <li class="nav-item"><a class="nav-link" href="/aluno/perfil">Perfil</a></li>
+                <li class="nav-item"><a class="nav-link" href="/docs/clube-vantagens.pdf" target="_blank">Clube de Vantagens</a></li>
+            </ul>
+            <div class="d-flex">
+                <span class="navbar-text me-3" th:text="${#authentication.name}"></span>
+                <a href="/login" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container timer-container">
+    <h4 class="mb-4">⏱️ Timer de Treino</h4>
+
+    <!-- Display principal -->
+    <div class="display" id="timerDisplay">05:00</div>
+    <div class="status" id="statusDisplay">Round 1 / 5</div>
+
+    <!-- Configurações -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-6">
+                    <label class="form-label fw-bold">⏳ Round</label>
+                    <div class="input-group">
+                        <input type="number" id="roundMin" class="form-control" placeholder="Min" min="0" value="5">
+                        <span class="input-group-text">min</span>
+                        <input type="number" id="roundSeg" class="form-control" placeholder="Seg" min="0" max="59" value="0">
+                        <span class="input-group-text">seg</span>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <label class="form-label fw-bold">💤 Descanso</label>
+                    <div class="input-group">
+                        <input type="number" id="restMin" class="form-control" placeholder="Min" min="0" value="1">
+                        <span class="input-group-text">min</span>
+                        <input type="number" id="restSeg" class="form-control" placeholder="Seg" min="0" max="59" value="0">
+                        <span class="input-group-text">seg</span>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <label class="form-label fw-bold">🔁 Número de Rounds</label>
+                <input type="number" id="totalRounds" class="form-control" value="5" min="1">
+            </div>
+        </div>
+    </div>
+
+    <!-- Botões de controle -->
+    <div class="d-flex justify-content-center gap-3">
+        <button id="resetBtn" class="btn btn-secondary btn-control" title="Resetar">↺</button>
+        <button id="startBtn" class="btn btn-success btn-control" title="Iniciar">▶</button>
+        <button id="pauseBtn" class="btn btn-warning btn-control" title="Pausar" disabled>⏸</button>
+    </div>
+</div>
+
+<script>
+    // Referências
+    const roundMin = document.getElementById('roundMin');
+    const roundSeg = document.getElementById('roundSeg');
+    const restMin = document.getElementById('restMin');
+    const restSeg = document.getElementById('restSeg');
+    const totalRounds = document.getElementById('totalRounds');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const statusDisplay = document.getElementById('statusDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let interval = null;
+    let currentRound = 1;
+    let isRest = false;
+    let remainingSeconds = 0;
+    let isPaused = false;
+
+    // Função para pegar tempo de round em segundos
+    function getRoundSeconds() {
+        return (parseInt(roundMin.value) || 0) * 60 + (parseInt(roundSeg.value) || 0);
+    }
+    function getRestSeconds() {
+        return (parseInt(restMin.value) || 0) * 60 + (parseInt(restSeg.value) || 0);
+    }
+
+    // Beep sonoro
+   function playBeep() {
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+
+        // Oscilador principal (apito agudo)
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth'; // forma de onda mais "áspera", lembra apito
+        osc.frequency.setValueAtTime(1200, now); // frequência alta
+
+        // Envelope de volume: ataque rápido, sustain por 0.8s, decaimento suave
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.6, now + 0.05); // sobe rápido
+        gain.gain.setValueAtTime(0.6, now + 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0); // desce no último 0.2s
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 1.0);
+    } catch(e) {
+        // fallback silencioso
+    }
+}
+
+    function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+
+    function updateDisplay() {
+        timerDisplay.textContent = formatTime(remainingSeconds);
+        const label = isRest ? '💤 Descanso' : '🥋 Round ' + currentRound;
+        statusDisplay.textContent = label + ' / ' + totalRounds.value;
+    }
+
+    function nextPhase() {
+        if (isRest) {
+            // Fim do descanso → próximo round
+            playBeep();
+            if (currentRound >= parseInt(totalRounds.value)) {
+                clearInterval(interval);
+                interval = null;
+                timerDisplay.textContent = 'FIM 🎉';
+                statusDisplay.textContent = 'Treino concluído!';
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                return;
+            }
+            currentRound++;
+            isRest = false;
+            remainingSeconds = getRoundSeconds();
+        } else {
+            // Fim do round → descanso
+            playBeep();
+            const restDuration = getRestSeconds();
+            if (restDuration > 0) {
+                isRest = true;
+                remainingSeconds = restDuration;
+            } else {
+                // Sem descanso, pula direto para o próximo round
+                if (currentRound >= parseInt(totalRounds.value)) {
+                    clearInterval(interval);
+                    timerDisplay.textContent = 'FIM 🎉';
+                    statusDisplay.textContent = 'Treino concluído!';
+                    startBtn.disabled = false;
+                    pauseBtn.disabled = true;
+                    return;
+                }
+                currentRound++;
+                remainingSeconds = getRoundSeconds();
+            }
+        }
+        updateDisplay();
+    }
+
+    function tick() {
+        if (remainingSeconds <= 0) {
+            nextPhase();
+            if (!interval) return;
+        } else {
+            remainingSeconds--;
+            updateDisplay();
+        }
+    }
+
+    function startTimer() {
+    	playBeep();
+        if (interval) clearInterval(interval);
+        isPaused = false;
+        if (remainingSeconds <= 0) {
+            currentRound = 1;
+            isRest = false;
+            remainingSeconds = getRoundSeconds();
+        }
+        updateDisplay();
+        interval = setInterval(tick, 1000);
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+    }
+
+    function pauseTimer() {
+        if (!interval) return;
+        clearInterval(interval);
+        interval = null;
+        isPaused = true;
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+    }
+
+    function resetTimer() {
+        if (interval) clearInterval(interval);
+        interval = null;
+        isPaused = false;
+        currentRound = 1;
+        isRest = false;
+        remainingSeconds = getRoundSeconds();
+        updateDisplay();
+        startBtn.disabled = false;
+        pauseBtn.disabled = true;
+    }
+
+    // Atualiza o display automaticamente quando o usuário altera algum campo
+    function refreshFromInputs() {
+        if (interval) return; // se estiver rodando, não altera o display
+        remainingSeconds = getRoundSeconds();
+        updateDisplay();
+    }
+
+    // Adiciona listeners para todos os campos de configuração
+    const allInputs = [roundMin, roundSeg, restMin, restSeg, totalRounds];
+    allInputs.forEach(input => input.addEventListener('input', refreshFromInputs));
+
+    // Botões
+    startBtn.addEventListener('click', startTimer);
+    pauseBtn.addEventListener('click', pauseTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    // Inicializa
+    resetTimer();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

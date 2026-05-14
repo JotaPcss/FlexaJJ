@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turmas - Flexa Jiu-Jitsu</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        /* Container da cena flip (aplica perspectiva) */
+        .card-flip {
+            perspective: 1000px;
+            /* Importante: altura definida para o efeito 3D */
+            min-height: 200px;
+        }
+        /* O card interno que sofre a rotação */
+        .card-flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        /* Face frontal e traseira */
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden; /* Safari */
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            /* altura será definida pelo conteúdo */
+        }
+        /* Face frontal (conteúdo normal do card) */
+        .card-front {
+            z-index: 2;
+        }
+        /* Face traseira (verde, girada 180°) */
+        .card-back {
+            background-color: #28a745;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: rotateY(180deg);
+            border-radius: 0.25rem;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 1rem;
+        }
+        /* Estado flipado: rotaciona todo o inner */
+        .card-flip.flipped .card-flip-inner {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body>
+
+<!-- MENU INCORPORADO 
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">-->
+<nav class="navbar navbar-expand-lg navbar-light shadow-sm"
+     th:style="'background-color: ' + ${corFaixa}">
+    <div class="container">
+        <a class="navbar-brand" href="/aluno/turmas">Flexa Jiu-Jitsu</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarAluno">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarAluno">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/turmas">Turmas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/timer">Timer</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/check-ins">Histórico</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/aluno/perfil">Perfil</a>
+                </li>
+                <li class="nav-item">
+   					<a class="nav-link" href="/docs/clube-vantagens.pdf" target="_blank">Clube de Vantagens</a>
+				</li>
+            </ul>
+            <div class="d-flex">
+                <span class="navbar-text me-3" th:text="${#authentication.name}"></span>
+                <a href="/login" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div th:if="${sucesso}" class="alert alert-success" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alert alert-danger" th:text="${erro}"></div>
+
+    <h3 th:if="${#lists.isEmpty(turmas)}" class="text-center mt-5">Nenhuma turma disponível neste dia.</h3>
+
+    <div class="row">
+        <div th:each="turma : ${turmas}" class="col-md-4 mb-3">
+            <!-- Envolve o card com o container do flip -->
+            <div class="card-flip" th:data-sessionid="${turma.id}">
+                <div class="card-flip-inner">
+                    <!-- Face frontal (normal) -->
+                    <div class="card-front">
+                        <div class="card shadow-sm">
+                            <div class="card-body">
+                                <h5 class="card-title" th:text="${turma.horario}"></h5>
+                                <p class="card-text fw-bold" th:text="${turma.nome}"></p>
+                                <p class="card-text">
+                                    Vagas: <span th:text="${turma.vagasOcupadas} + '/' + ${turma.maxVagas}"></span>
+                                </p>
+
+                                <form th:if="${!turma.possuiCheckIn && !turma.lotado}"
+                                      th:action="@{/aluno/check-in/{id}(id=${turma.id})}" method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <button type="submit" class="btn btn-success w-100">Fazer Check-in</button>
+                                </form>
+
+                                <form th:if="${turma.lotado && !turma.possuiCheckIn && !turma.naFila}"
+     							 th:action="@{/aluno/entrar-fila/{id}(id=${turma.id})}" method="post">
+    							<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    							<button type="submit" class="btn btn-warning w-100">Entrar na lista de espera</button>
+								</form>
+								<div th:if="${turma.naFila}" class="alert alert-info text-center">Você está na fila de espera</div>
+
+                                <form th:if="${turma.possuiCheckIn}"
+                                      th:action="@{/aluno/cancelar/{id}(id=${turma.id})}" method="post">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                    <button type="submit" class="btn btn-danger w-100">Cancelar Check-in</button>
+                                </form>
+                            </div>
+                            <!-- Últimos 10 usuários que fizeram check-in nesta turma    
+<div class="mt-3" th:if="${!turma.ultimosUsuarios.isEmpty()}"> 
+    <small class="text-muted">Últimos check-ins:</small>
+    <ul class="list-unstyled small">
+        <li th:each="nome : ${turma.ultimosUsuarios}" th:text="${nome}"></li>
+    </ul>
+</div> -->
+                        </div>
+                    </div>
+                    <!-- Face traseira (verde) -->
+                    <div class="card-back">
+                        ✅ Check-in feito!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Últimos check-ins confirmados -->
+    <div class="mt-5">
+        <h5>📋 Últimos Check-ins Confirmados</h5>
+        <div th:if="${#lists.isEmpty(ultimosCheckins)}" class="text-muted">Nenhum check-in recente.</div>
+        <table class="table table-sm table-borderless" th:if="${!#lists.isEmpty(ultimosCheckins)}">
+            <thead>
+                <tr>
+                    <th>Aluno</th>
+                    <th>Turma</th>
+                    <th>Horário</th>
+                    <th>Data</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="uc : ${ultimosCheckins}">
+                    <td th:text="${uc.nomeUsuario}"></td>
+                    <td th:text="${uc.turma}"></td>
+                    <td th:text="${uc.horario}"></td>
+                    <td th:text="${uc.data}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Script da animação flip -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Verifica se a URL tem o parâmetro checkin
+        const urlParams = new URLSearchParams(window.location.search);
+        const checkinId = urlParams.get('checkin');
+        if (checkinId) {
+            // Procura o card-flip que tenha data-sessionid correspondente
+            const cardFlip = document.querySelector(`.card-flip[data-sessionid="${checkinId}"]`);
+            if (cardFlip) {
+                cardFlip.classList.add('flipped');
+                // Após 2 segundos, remove o flip e limpa o parâmetro da URL
+                setTimeout(() => {
+                    cardFlip.classList.remove('flipped');
+                    // Limpa o parâmetro sem recarregar a página
+                    const url = new URL(window.location);
+                    url.searchParams.delete('checkin');
+                    window.history.replaceState({}, '', url.toString());
+                }, 2000);
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

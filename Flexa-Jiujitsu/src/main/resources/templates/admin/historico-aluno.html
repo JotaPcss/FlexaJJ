@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Histórico do Aluno</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/admin/alunos">Flexa Admin</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="/admin/alunos">Alunos</a></li>
+                <li class="nav-item"><a class="nav-link" href="/admin/turmas">Turmas</a></li>
+                <li class="nav-item"><a class="nav-link" href="/admin/dashboard">Dashboard</a></li>
+            </ul>
+            <div class="d-flex">
+                <span class="navbar-text text-white me-3" th:text="${#authentication.name}"></span>
+                <a href="/logout" class="btn btn-outline-light btn-sm">Sair</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <a href="/admin/alunos" class="btn btn-secondary mb-3">← Voltar</a>
+    <h3>Histórico de <span th:text="${aluno.primeiroNome + ' ' + aluno.ultimoNome}"></span></h3>
+    <p th:text="'Email: ' + ${aluno.email}"></p>
+
+    <table class="table table-striped" th:if="${!#lists.isEmpty(checkins)}">
+        <thead><tr><th>Data</th><th>Horário</th><th>Turma</th><th>Status</th></tr></thead>
+        <tbody>
+            <tr th:each="ci : ${checkins}">
+                <td th:text="${ci.classSession.sessionDate}"></td>
+                <td th:text="${ci.classSession.startTime}"></td>
+                <td th:text="${ci.classSession.className}"></td>
+                <td>
+                    <span th:if="${ci.status.name() == 'CONFIRMED'}" class="badge bg-success">CONFIRMADO</span>
+                    <span th:if="${ci.status.name() == 'CANCELED'}" class="badge bg-danger">CANCELADO</span>
+                    <span th:if="${ci.status.name() == 'ATTENDED'}" class="badge bg-primary">COMPARECEU</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <div th:if="${#lists.isEmpty(checkins)}" class="text-muted">Nenhum check-in encontrado.</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
